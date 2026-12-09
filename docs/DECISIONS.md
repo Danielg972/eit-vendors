@@ -10,6 +10,16 @@ Decisions that bind this project. Newest first. Each entry says who decided, whe
 
 ---
 
+## D-76 · Rainy day: a tag any supplier can carry, and one button on the list (built 10 Dec 2026, not live)
+
+**Who and when.** The owner, 9 Dec 2026, 20:02: "What about a category for rainy day activities? It can be added to any vender." Offered a one-tap filter button, he said at 00:01 on 10 Dec: "Yes".
+
+**What.** "Rainy day" is a tag, not a category, so it sits on a supplier of any category. The add and edit form offers "+ Rainy day". A "🌧️ Rainy day" button follows "All" in the category row once any supplier on the member's own list carries the tag; it narrows the list to those, together with any category or region picked. Share list carries it (`w:1`). Screens only: no database or terms change.
+
+**Not decided.** Which suppliers get the tag. A list of 87 candidates (museums, visitor centres, indoor workshops, wineries) waits for the owner's word.
+
+---
+
 ## D-72 · The welcome tour brought up to date, shown to everyone once more (live 2 Nov 2026)
 
 **Owner, 2 Nov 2026, 18:42:** "What does welcome tour loom like currently". Shown the ten live screens, and told the tour leaves out
