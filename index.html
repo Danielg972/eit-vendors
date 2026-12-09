@@ -904,6 +904,8 @@ const SHABBAT_TAG='Shomer Shabbat';
 // like) that Eretz Israel Tours approves; an Eshkol driver or guide needs a D1 license. Both are stated with tags.
 const GUIDE_LICENSED='Licensed tour guide', GUIDE_SPECIALTY='Specialty guide', D1_TAG='D1 license';
 const tagHas=(tags,t)=>String(tags||'').split(',').map(x=>x.trim().toLowerCase()).includes(t.toLowerCase());
+// D-76: "Rainy day" is a tag any supplier can carry, whatever its category. One button on the supplier list shows only those.
+const RAIN_TAG='Rainy day';
 // Subcategories (D-20): a second row of buttons under a chosen category. Each one is a group of the type tags suppliers already carry
 // (Water = kayaks, boats, snorkelling), so nothing in the database changes. A button shows only when a supplier on the list has that type.
 const SUBCATS = {
@@ -1015,9 +1017,9 @@ function sample(){
     v({id:'vendor_rs00001',name:'Sample Grill House',category:'Restaurant',tags:'Meat, Group menus',kosher:'Rabbanut',location:'Jerusalem',region:'Jerusalem',agentPrice:'95',priceBasis:'Per person',notes:'Sample details, made up for the preview.'}),
     v({id:'vendor_rs00002',name:'Sample Dairy Café',category:'Restaurant',tags:'Dairy, Mehadrin',kosher:'Rabbanut Mehadrin',location:'Tel Aviv',region:'Tel Aviv & Center',listedPrice:'70',priceBasis:'Per person',notes:'Sample details, made up for the preview.'}),
     // Preview only, for the supplier details form (D-61): invented, as in the mock-up of 19 Oct.
-    v({id:'vendor_ol00001',name:'Sample Olive Press',name_he:'בית בד לדוגמה',category:'Activity',tags:'Workshop, Family',contactPerson:'Sample Host',contactPerson_he:'מארח לדוגמה',phone:'050-000-0062',whatsapp:'050-000-0062',location:'Sample village',region:'Galilee',listedPrice:'60',listedPriceVatTreatment:'including_vat',agentPrice:'45',priceBasis:'Per person',
+    v({id:'vendor_ol00001',name:'Sample Olive Press',name_he:'בית בד לדוגמה',category:'Activity',tags:'Workshop, Family, Rainy day',contactPerson:'Sample Host',contactPerson_he:'מארח לדוגמה',phone:'050-000-0062',whatsapp:'050-000-0062',location:'Sample village',region:'Galilee',listedPrice:'60',listedPriceVatTreatment:'including_vat',agentPrice:'45',priceBasis:'Per person',
       links:'https://www.instagram.com/sample_olive_press\nhttps://www.facebook.com/sampleolivepress\nhttps://www.tripadvisor.com/Attraction_Review-g000000-d0000000-Sample_Olive_Press.html\nhttps://maps.app.goo.gl/SampleOlivePress\nhttps://www.youtube.com/@sampleolivepress\nhttps://www.tiktok.com/@sample_olive_press',notes:'Sample details, made up for the preview.'}),
-    v({id:'vendor_sw00001',name:'Sample Workshop',category:'Activity',tags:'Workshop',contactPerson:'Sample Name',phone:'050-000-0000',location:'Old City, Jerusalem',region:'Jerusalem',agentPrice:'75',priceBasis:'Per person',notes:'Sample details, made up for the preview.'}),
+    v({id:'vendor_sw00001',name:'Sample Workshop',category:'Activity',tags:'Workshop, Rainy day',contactPerson:'Sample Name',phone:'050-000-0000',location:'Old City, Jerusalem',region:'Jerusalem',agentPrice:'75',priceBasis:'Per person',notes:'Sample details, made up for the preview.'}),
     v({id:'vendor_z2c8m1v',name:'Ronit Katz',category:'Guide',phone:'+972 50 777 2211',languages:'English, Hebrew, French',agentPrice:'1600',priceBasis:'Per day',active:'Inactive',notes:'On leave until spring'})
   ];
 }
@@ -1556,23 +1558,24 @@ const SHARE_KEY='eitv_shared', SHARE_KINDS={s:'supplier',h:'hike',r:'vehicle',l:
 function listState(){ const o={};
   if(catsOn().length) o.c=catsOn(); const sb={}; Object.entries(S.subs||{}).forEach(([k,v])=>{ if(catsOn().includes(k)&&v&&v.length) sb[k]=v; }); if(Object.keys(sb).length) o.b=sb;
   if(S.reg&&S.reg!=='All') o.r=S.reg;
+  if(S.rain) o.w='1';   // D-76
   if(catsOn().includes('Transport')){ if(S.tat) o.t=S.tat; if(S.tveh) o.v=S.tveh; }
   if(catsOn().includes('Guide')&&(S.gat||[]).length) o.g=S.gat;
   return o; }
 function listName(o){ const a=[];
   (o.c||[]).forEach(c=>{ a.push(catDisp(c)+((o.b&&o.b[c]||[]).length?' ('+o.b[c].join(', ')+')':'')); });
   if(o.t) a.push(o.t==='bus'?'Bus companies':'Independent van drivers'); if(o.v&&VEH[o.v]) a.push(VEH[o.v].tag);
-  (o.g||[]).forEach(x=>a.push(x)); if(o.r) a.push(o.r);
+  (o.g||[]).forEach(x=>a.push(x)); if(o.w) a.push(RAIN_TAG); if(o.r) a.push(o.r);
   return a.length?a.join(' · '):'All suppliers'; }
 // Short and readable in a message: c:Transport~v:arm_bus~r:Galilee. Types: b:Extreme/Jeeps,ATVs. Values are URL-encoded.
 const LQ=x=>encodeURIComponent(x).replace(/~/g,'%7E');
 function listEnc(o){ const a=[];
   if(o.c) a.push('c:'+o.c.map(LQ).join(','));
   if(o.b) Object.entries(o.b).forEach(([k,v])=>a.push('b:'+LQ(k)+'/'+v.map(LQ).join(',')));
-  if(o.r) a.push('r:'+LQ(o.r)); if(o.t) a.push('t:'+LQ(o.t)); if(o.v) a.push('v:'+LQ(o.v)); if(o.g) a.push('g:'+o.g.map(LQ).join(','));
+  if(o.r) a.push('r:'+LQ(o.r)); if(o.t) a.push('t:'+LQ(o.t)); if(o.v) a.push('v:'+LQ(o.v)); if(o.g) a.push('g:'+o.g.map(LQ).join(',')); if(o.w) a.push('w:1');
   return a.join('~')||'all'; }
 function listDec(raw){ const o={}; let ok=raw==='all';
-  try{ String(raw).split('~').forEach(part=>{ const m=/^([cbrtvg]):(.*)$/.exec(part); if(!m) return; ok=true;
+  try{ String(raw).split('~').forEach(part=>{ const m=/^([cbrtvgw]):(.*)$/.exec(part); if(!m) return; ok=true;
     const vals=x=>x.split(',').map(y=>decodeURIComponent(y)).filter(Boolean);
     if(m[1]==='c') o.c=vals(m[2]); else if(m[1]==='g') o.g=vals(m[2]);
     else if(m[1]==='b'){ const i=m[2].indexOf('/'); if(i>0){ (o.b=o.b||{})[decodeURIComponent(m[2].slice(0,i))]=vals(m[2].slice(i+1)); } }
@@ -1585,6 +1588,7 @@ function listApply(raw){ const o=listDec(raw); if(!o) return false;
   S.reg=str(o.r)&&o.r?o.r:'All';
   S.tat=['bus','van'].includes(o.t)?o.t:''; S.tveh=str(o.v,20)&&VEH[o.v]?o.v:'';
   S.gat=(Array.isArray(o.g)?o.g:[]).filter(x=>GUIDE_ATTRS.includes(x));
+  S.rain=o.w==='1';
   S.q=''; S.tab='vendors'; closeSheet(); render(); return true; }
 function shareLink(kind,id){ return APP_URL+'#'+kind+'='+(kind==='l'?id:encodeURIComponent(id)); }   // a list (D-71) is already encoded
 function shareMsg(kind,name,link){
@@ -1769,7 +1773,7 @@ const wineHere=(c,v)=>winOn() && WINE_HOMES.includes(c) && isWinery(v) && subOk(
 function catOk(v){ const on=catsOn(); if(!on.length) return true; const mine=catsOf(v); return on.some(c=>(mine.includes(c) && subOk(c,v)) || wineHere(c,v)); }
 function filtered(){
   const q=normN(S.q);
-  return S.vendors.filter(v=>catOk(v) && (S.reg==='All'||(v.region||'')===S.reg) && (!q || normN([v.name,v.name_he,v.location,v.region,v.tags,v.contactPerson,v.contactPerson_he,v.category,catsOf(v).map(catDisp).join(' '),v.notes,rtHay(v)].join(' ')).includes(q)))
+  return S.vendors.filter(v=>catOk(v) && (!S.rain||tagHas(v.tags,RAIN_TAG)) && (S.reg==='All'||(v.region||'')===S.reg) && (!q || normN([v.name,v.name_he,v.location,v.region,v.tags,v.contactPerson,v.contactPerson_he,v.category,catsOf(v).map(catDisp).join(' '),v.notes,rtHay(v)].join(' ')).includes(q)))
     .sort(S.sort==='az' ? (a,b)=>a.name.localeCompare(b.name) : (a,b)=>mixKey(a)-mixKey(b));
 }
 // Mixed order: a shuffle that is different for each person and changes every day, so no supplier sits at the top
@@ -1828,10 +1832,12 @@ function viewVendors(){
     const cur=((S.subs||{})[c]||[]).filter(n=>opts.some(g=>g[0]===n)); (S.subs=S.subs||{})[c]=cur;
     return `<div class="chips" role="group" aria-label="${esc(catDisp(c))}: narrow by type" style="padding-top:2px"><button class="chip" data-sub="${esc(c)}" data-subv="" aria-pressed="${!cur.length}">${esc(({Restaurant:'All restaurants','Attraction / Site':'All sites'})[c]||'All '+catDisp(c).toLowerCase())}</button>${opts.map(g=>`<button class="chip" data-sub="${esc(c)}" data-subv="${esc(g[0])}" aria-pressed="${cur.includes(g[0])}">${cur.includes(g[0])?'✓ ':''}${esc(g[0])}</button>`).join('')}</div>`; };
   const keep=[...view.querySelectorAll('.chips')].map(e=>[e.getAttribute('aria-label'),e.scrollLeft]);   // a row scrolled sideways stays where it was after a tap
+  const hasRain=S.vendors.some(v=>tagHas(v.tags,RAIN_TAG)); if(!hasRain) S.rain=false;   // D-76: the button shows once any supplier on this person's list carries the tag
+  const rainChip=hasRain?`<button class="chip" data-rain="1" aria-pressed="${!!S.rain}">${S.rain?'✓ ':''}🌧️ Rainy day</button>`:'';
   view.innerHTML = `
     <div class="sug"><label class="search" for="q">${icons.search}<input id="q" type="search" placeholder="Search name, region, type, contact" value="${esc(S.q)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sugList" aria-expanded="false"></label>
     <div class="sug-list" id="sugList" role="listbox" hidden></div></div>
-    <div class="chips" role="group" aria-label="Filter by category">${cats.map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c==='All'?!sel.length:sel.includes(c)}">${sel.includes(c)?'✓ ':''}${esc(catDisp(c))}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="Filter by category">${cats.map((c,i)=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c==='All'?!sel.length:sel.includes(c)}">${sel.includes(c)?'✓ ':''}${esc(catDisp(c))}</button>`+(i===0?rainChip:'')).join('')}</div>
     <div class="chips" role="group" aria-label="Filter by region" style="padding-top:2px">${['All',...byUse('region',[...new Set(REGIONS.filter(r=>S.vendors.some(v=>v.region===r)).concat(S.vendors.map(v=>v.region).filter(r=>r&&!REGIONS.includes(r))))])].map(r=>`<button class="chip" data-reg="${esc(r)}" aria-pressed="${S.reg===r}">${r==='All'?'📍 All regions':esc(r)}</button>`).join('')}</div>
     ${sel.filter(c=>SUBCATS[c]).map(subRow).join('')}
     ${sel.includes('Guide')?`<div class="chips" role="group" aria-label="Guide details" style="padding-top:2px">${GUIDE_ATTRS.map(a=>`<button class="chip" data-gat="${esc(a)}" aria-pressed="${(S.gat||[]).includes(a)}">${(S.gat||[]).includes(a)?'✓ ':''}${esc(a)}</button>`).join('')}</div>`:''}
@@ -1843,7 +1849,7 @@ function viewVendors(){
     ${lim()?`<p class="hint" style="margin:14px 2px 0">Your access covers ${esc(mySections().map(k=>secName(k).toLowerCase()).join(', '))}. Add suppliers, quotes, reviews and the rates you get as you go: everybody here contributes.</p>`:''}`;
   const favs=(S.myTop||[]).map(id=>S.vendors.find(v=>v.id===id)).filter(Boolean).slice(0,8);
   const fb=document.getElementById('favBox');
-  if(favs.length && !S.q && !sel.length && S.reg==='All'){
+  if(favs.length && !S.q && !sel.length && S.reg==='All' && !S.rain){
     fb.innerHTML=`<div class="favs-h">⭐ Your most used</div><div class="favs">${favs.map(v=>`<button class="fav" type="button" data-fav="${esc(v.id)}"><span>${esc(catMain(v))}</span><b>${esc(v.name)}</b></button>`).join('')}</div>`;
     fb.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>openDetail(b.dataset.fav)); }
   const q=document.getElementById('q'), list=document.getElementById('sugList'); let hits=[], on=-1;
@@ -1877,6 +1883,7 @@ function viewVendors(){
     viewVendors(); });
   view.querySelectorAll('[data-sub]').forEach(c=>c.onclick=()=>{ const k=c.dataset.sub, n=c.dataset.subv; S.subs=S.subs||{}; const cur=S.subs[k]||[];
     S.subs[k]=!n?[]:cur.includes(n)?cur.filter(x=>x!==n):[...cur,n]; viewVendors(); });
+  view.querySelectorAll('[data-rain]').forEach(c=>c.onclick=()=>{ S.rain=!S.rain; if(S.rain) useBump('category',RAIN_TAG); viewVendors(); });
   view.querySelectorAll('[data-reg]').forEach(c=>c.onclick=()=>{S.reg=c.dataset.reg; if(S.reg!=='All') useBump('region',S.reg); viewVendors();});
   view.querySelectorAll('[data-tat]').forEach(c=>c.onclick=()=>{ S.tat=c.dataset.tat; viewVendors(); });
   view.querySelectorAll('[data-tveh]').forEach(c=>c.onclick=()=>{ S.tveh=c.dataset.tveh; viewVendors(); });
@@ -5045,7 +5052,7 @@ function openForm(v, preset){
     showIf(f.querySelector('#gWrap'), catsOf(cv).includes('Guide'));
     showIf(f.querySelector('#licWrap'), catsOf(cv).includes('Guide')); showIf(f.querySelector('#d1Hint'), catsOf(cv).includes('Guide')||catsOf(cv).includes('Transport')); licDraw();
     drawTagSug(); };
-  const drawTagSug=()=>{ const have=tagsIn.value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean); const opts=[...new Set(catsOf(curCats()).flatMap(c=>TAG_SUGGEST[c]||[]))].filter(t=>!have.includes(t.toLowerCase()));
+  const drawTagSug=()=>{ const have=tagsIn.value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean); const opts=[...new Set(catsOf(curCats()).flatMap(c=>TAG_SUGGEST[c]||[]).concat(RAIN_TAG))].filter(t=>!have.includes(t.toLowerCase()));
     tagSug.innerHTML=opts.map(t=>`<button class="mini" type="button" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('');
     tagSug.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ const cur=tagsIn.value.split(',').map(t=>t.trim()).filter(Boolean); cur.push(b.dataset.t); tagsIn.value=cur.join(', '); drawTagSug(); }); };
   tagsIn.addEventListener('input',()=>{ drawTagSug(); fleetDraw(); licDraw(); });
